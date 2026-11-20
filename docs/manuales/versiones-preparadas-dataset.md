@@ -4,6 +4,8 @@ DATA-6 convierte la frescura del origen en un requisito de admisión del entrena
 
 ## Preparación explícita
 
+La preparación por CSV se ejecuta en Linux. En Windows nativo, use la gestión de particiones desde audios locales en la interfaz de entrenamiento. Los comandos CSV muestran esa alternativa y terminan antes de preparar archivos.
+
 Lo siguiente es una **plantilla de comando de operación**, no una operación ejecutada durante la implementación. La preparación sobre datos reales requiere autorización propia. El almacén de versiones y las raíces de audio deben existir ya como directorios físicos absolutos, sin antecesores symlink. No coloque el almacén dentro de una raíz de audio ni a la inversa.
 
 Desde `backend/`, con el intérprete validado del proyecto:

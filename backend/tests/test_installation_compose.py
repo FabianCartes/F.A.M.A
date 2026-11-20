@@ -23,7 +23,11 @@ def test_compose_has_no_personal_cloud_defaults_and_transmits_web_settings(tmp_p
                              "-f", str(tmp_path / "compose.yml"), "config", "--format", "json"],
                             env=environment, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr
-    backend = json.loads(result.stdout)["services"]["backend"]
+    services = json.loads(result.stdout)["services"]
+    assert not services["db"].get("ports")
+    assert services["db"]["environment"]["POSTGRES_PASSWORD"] == ""
+    backend = services["backend"]
+    assert backend["environment"]["DATABASE_URL"] == "postgresql://postgres:@db:5432/fama_db"
     assert backend["environment"]["GCS_BUCKET_NAME"] == ""
     assert backend["environment"]["GOOGLE_APPLICATION_CREDENTIALS"] == ""
     assert backend["environment"]["GCP_KEY_PATH"] == ""

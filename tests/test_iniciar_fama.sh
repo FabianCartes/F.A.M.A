@@ -21,14 +21,14 @@ printf '%s\n' '#!/usr/bin/env bash' 'printf "%s:%s\n" "${HOST_UID-unset}" "${HOS
 printf '%s\n' '#!/usr/bin/env bash' 'case "$1" in -u) printf "%s\n" "${TEST_UID-12345}";; -g) printf "%s\n" "${TEST_GID-23456}";; *) exit 1;; esac' > "$WORK/bin/id"
 chmod +x "$WORK/bin/docker" "$WORK/bin/docker-fake" "$WORK/bin/id"
 # Only these ordinary utilities can be found: no fallback to a host Docker CLI.
-for utility in bash dirname mkdir sleep touch; do
-    ln -s "$(command -v "$utility")" "$WORK/bin/$utility"
-done
 mkdir -p "$WORK/legacy-bin" "$WORK/no-docker-bin"
 for utility in bash dirname mkdir sleep touch; do
-    ln -s "$(command -v "$utility")" "$WORK/no-docker-bin/$utility"
+    for directory in "$WORK/bin" "$WORK/no-docker-bin"; do
+        printf '#!%s\nexec %q "$@"\n' "$BASH" "$(command -v "$utility")" > "$directory/$utility"
+        chmod +x "$directory/$utility"
+    done
 done
-ln -s "$WORK/bin/id" "$WORK/no-docker-bin/id"
+cp "$WORK/bin/id" "$WORK/no-docker-bin/id"
 cp "$ROOT/tests/fixtures/docker-startup/docker-compose" "$WORK/legacy-bin/docker-compose"
 chmod +x "$WORK/legacy-bin/docker-compose"
 count=0
@@ -50,8 +50,30 @@ lacks() { if grep -Fq -- "$2" "$1"; then fail "unexpected: $2"; fi; }
 ok() { [[ $RC == 0 ]] || fail "$1"; printf 'ok %s - %s\n' "$count" "$1"; }
 run healthy backend
 ok 'daily startup reuses images'
+has "$OUTPUT" 'F.A.M.A. listo para operar'
 has "$LOG.identity" '12345:23456'
 lacks "$LOG" '<--build>'
+run setup_pending backend
+ok 'first installation leaves containers running and reports pending readiness'
+has "$OUTPUT" 'F.A.M.A. aún no está listo (HTTP 503)'
+has "$OUTPUT" 'http://localhost:3000/installation'
+lacks "$OUTPUT" 'F.A.M.A. listo para operar'
+lacks "$LOG" '<down>'
+run custom_ports
+ok 'reports the published web, installation and API URLs'
+has "$OUTPUT" 'http://127.0.0.1:13002/installation'
+has "$OUTPUT" 'http://localhost:18082/docs'
+lacks "$OUTPUT" ':3000'
+lacks "$OUTPUT" ':8000'
+run private_ports backend
+ok 'does not suggest host URLs for unpublished ports'
+lacks "$OUTPUT" 'http://'
+has "$OUTPUT" 'frontend no tiene un puerto publicado'
+run readiness_unreachable backend
+[[ $RC != 0 ]] || fail 'readiness transport failure must fail clearly'
+has "$OUTPUT" 'No se pudo comprobar /ready'
+lacks "$OUTPUT" 'F.A.M.A. listo para operar'
+printf 'ok %s - readiness transport failure reported\n' "$count"
 run transition backend
 ok 'waits through starting and includes newly started dependency'
 has "$LOG" '<inspect>'
@@ -61,12 +83,14 @@ lacks "$LOG" '<unrelated>'
 run unhealthy --wait-timeout 1 backend
 [[ $RC != 0 ]] || fail 'unhealthy must fail'
 has "$OUTPUT" 'unhealthy'
-lacks "$OUTPUT" 'Servicios iniciados correctamente'
+lacks "$OUTPUT" 'Contenedores iniciados.'
+lacks "$OUTPUT" 'F.A.M.A. listo para operar'
 printf 'ok %s - unhealthy dependency fails clearly\n' "$count"
 bad() {
     [[ $RC != 0 ]] || fail "$1"
     has "$OUTPUT" "$2"
-    lacks "$OUTPUT" 'Servicios iniciados correctamente'
+    lacks "$OUTPUT" 'Contenedores iniciados.'
+    lacks "$OUTPUT" 'F.A.M.A. listo para operar'
     printf 'ok %s - %s\n' "$count" "$1"
 }
 run exited backend
@@ -124,6 +148,7 @@ run all
 ok 'all services including healthy and no-healthcheck running'
 run healthy db
 ok 'selected db excludes unrelated services'
+lacks "$LOG" '<exec>'
 lacks "$LOG" '<inspect> <--format> <{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}> <backend-id>'
 run healthy --wait-timeout 0 backend
 bad 'invalid timeout rejected' 'entero entre 1 y 86400'

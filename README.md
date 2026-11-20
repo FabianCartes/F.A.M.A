@@ -160,9 +160,9 @@ F.A.M.A/
 
 ### Requisitos Previos
 - **Python 3.12+**
-- **Node.js 18+** y **npm**
+- **Node.js 24.x desde 24.15.0** y **npm** para instalar, compilar y ejecutar las pruebas del frontend.
 - **PostgreSQL 15+** en ejecución local o en red
-- **Cuenta de Google Cloud** con Bucket de Cloud Storage y clave de Service Account (`.json`)
+- **Google Cloud Storage** con un bucket y credenciales ADC para el entorno que usa GCS.
 
 ---
 
@@ -180,36 +180,17 @@ source .venv/bin/activate
 
 # Instalar dependencias
 pip install -r requirements.txt
-
-# Configurar variables de entorno
-cp .env.example .env
 ```
 
-Editar el archivo `backend/.env`:
-```ini
-DATABASE_URL=postgresql://postgres:tu_password@localhost:5432/fama_db
-GOOGLE_APPLICATION_CREDENTIALS=tu_llave_servicio.json
-GCP_KEY_PATH=tu_llave_servicio.json
-GCS_BUCKET_NAME=nombre-de-tu-bucket
-XC_API_KEY=tu_api_key_opcional
-```
+Prepare el perfil del servidor y aplique las migraciones sobre la base elegida según el [manual de instalación](docs/manuales/preparacion_instalacion_y_migraciones.md). Para una instalación nueva, seleccione el perfil con `FAMA_CONFIG_DIR` y siga el [asistente de primera instalación](docs/manuales/asistente_primera_instalacion.md) para crear la primera cuenta. Si ya tiene un perfil completado, use ese mismo directorio.
 
-La configuración completa de acceso, secretos y migraciones explícitas está en [preparación de instalación y migraciones](docs/manuales/preparacion_instalacion_y_migraciones.md). El arranque ya no crea tablas ni el primer administrador automáticamente. La instalación nueva requiere las migraciones del operador y, posteriormente, el asistente protegido previsto en el plan.
+Desde `backend/`, inicie la entrada que comprueba la configuración y el esquema.
 
-Crear la base de datos en PostgreSQL:
 ```bash
-psql -U postgres -h localhost -c "CREATE DATABASE fama_db;"
+python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Validar la suite de pruebas automatizadas:
-```bash
-pytest tests/ -v
-```
-
-Iniciar el backend en desarrollo:
-```bash
-python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
+En `http://127.0.0.1:8000/health`, un HTTP 200 confirma que el proceso responde. En `http://127.0.0.1:8000/ready`, un HTTP 200 confirma que el backend puede atender las rutas de la aplicación con el esquema vigente.
 
 ---
 
@@ -220,13 +201,13 @@ En una nueva terminal:
 cd frontend
 
 # Instalar dependencias
-npm install
+npm ci
 
 # Iniciar servidor de desarrollo
 npm run dev
 ```
 
-El panel estará disponible en [http://localhost:3000](http://localhost:3000) y la documentación de la API en [http://localhost:8000/docs](http://localhost:8000/docs).
+Abra el panel en [http://localhost:3000](http://localhost:3000). Durante la primera instalación, complete el asistente en [http://localhost:3000/installation](http://localhost:3000/installation) con el código generado por el operador.
 
 ---
 

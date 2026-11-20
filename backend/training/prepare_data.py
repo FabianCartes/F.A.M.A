@@ -39,6 +39,8 @@ def _names(dataset_name):
 
 @contextmanager
 def _directory(path):
+    if os.name == "nt":
+        raise ValueError("Las preparaciones CSV requieren Linux. Gestiona particiones desde los audios locales para entrenar en este equipo.")
     path = Path(path)
     if not path.is_absolute() or any(p in (".", "..") for p in path.parts):
         raise ValueError("Directory must be an absolute physical path")

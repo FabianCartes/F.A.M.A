@@ -12,7 +12,30 @@ fi
 while [[ ${1:-} == -f ]]; do shift 2; done
 case ${1:-} in
     config) exit 0 ;;
-    exec) [[ $SCENARIO != dev_schema_missing ]] ;;
+    port)
+        [[ ! -f $FAKE_STATE/db-only ]] || exit 1
+        case "$SCENARIO:$2:$3" in
+            custom_ports:frontend:3000) printf '127.0.0.1:13002\n' ;;
+            custom_ports:backend:8000) printf '0.0.0.0:18082\n' ;;
+            private_ports:frontend:3000|private_ports:backend:8000) printf ':0\n' ;;
+            all:backend:8000) exit 1 ;;
+            all:frontend:3000) printf '127.0.0.1:3000\n' ;;
+            *:frontend:3000) printf '0.0.0.0:3000\n' ;;
+            *:backend:8000) printf '0.0.0.0:8000\n' ;;
+            *) exit 1 ;;
+        esac
+        ;;
+    exec)
+        if [[ ${!#} == http://127.0.0.1:8000/ready ]]; then
+            case $SCENARIO in
+                setup_pending|custom_ports|private_ports) printf '503' ;;
+                readiness_unreachable) exit 28 ;;
+                *) printf '200' ;;
+            esac
+        else
+            [[ $SCENARIO != dev_schema_missing ]]
+        fi
+        ;;
     up)
         [[ $SCENARIO != up_failure ]] || exit 1
         # Minimal image lifecycle for the external CLI contract; not a Compose emulator.
@@ -52,7 +75,7 @@ case ${1:-} in
         if [[ " $* " == *' backend '* ]]; then printf 'backend-id\n'
         elif [[ " $* " == *' db '* ]]; then printf 'db-id\n'
         elif [[ -f $FAKE_STATE/db-only ]]; then printf 'db-id\nunrelated\n'
-        elif [[ $SCENARIO == all || $SCENARIO == dev_schema_missing ]]; then printf 'backend-id\ndb-id\n'
+        elif [[ $SCENARIO == all || $SCENARIO == custom_ports || $SCENARIO == dev_schema_missing ]]; then printf 'backend-id\ndb-id\n'
         else printf 'backend-id\ndb-id\nunrelated\n'; fi
         ;;
     inspect)

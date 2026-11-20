@@ -1,5 +1,11 @@
 # Centro de Documentación Técnica — F.A.M.A.
 
+**Seguimiento de Docker, 9 de noviembre.** Correcciones de puertos y dependencias, asistente completado con PostgreSQL temporal y escrituras verificadas por separado en Cloud SQL y GCS de pruebas. [Recibo](./receipts/cierre_verificacion_docker_20261109.json).
+
+**Verificación Docker y servicios oficiales, 9 de noviembre.** Construcción completa del backend, lectura de Cloud SQL y GCS, prueba de puertos y auditoría de dependencias. [Recibo de verificación](./receipts/verificacion_docker_cloud_y_dependencias_20261109.json).
+
+**Docker local comprobado, 9 de noviembre.** [Recibo de arranque aislado en CPU](./receipts/comprobacion_docker_local_20261109.json) con PostgreSQL privado, transición de disponibilidad y login web.
+
 **Acceso oficial restablecido, 1 de noviembre:** [recibo posterior a la detención de servicios](./receipts/restablecimiento_login_oficial_20261101.json), relanzamiento independiente y login/logout administradores comprobados sin cambio de contraseña.
 
 **Reinicio oficial del 1 de noviembre:** [recibo operativo](./receipts/reinicio_oficial_20261101.json) de web, backend, PostgreSQL y GCS con perfil completado y esquema 0004; sin migraciones ni cambio de credenciales.
@@ -73,6 +79,18 @@ docs/
 * [`docs/duplicados-exactos/tasks.md`](./duplicados-exactos/tasks.md): Alcance, decisiones locales, checklist y evidencia TDD de aprobación de feedback sin duplicados SHA-256; revisión y commit pendientes del orquestador.
 
 ### 1. [`docs/tesis/`](./tesis/) — Tesis y Objetivos de Grado
+* [Anexo A en LaTeX](./tesis/anexo_a_definiciones.tex): Definiciones del dominio acústico y abreviaciones para incorporar a la tesis en Overleaf.
+* [Anexo B en LaTeX](./tesis/anexo_b_recopilacion_informacion.tex): Recopilación de información con fuentes documentales, registros técnicos y su relación con los requerimientos de F.A.M.A.
+* [Anexo C en LaTeX](./tesis/anexo_c_funcionalidad_endpoints.tex): Inventario de operaciones HTTP por módulo, permisos y estados de respuesta de F.A.M.A.
+* [Archivo principal del anexo D en LaTeX](./tesis/05-gestionproyecto.tex): Introducción de gestión de proyectos y enlace a los tres archivos de Overleaf de planificación, estimación y esfuerzo.
+* [Carta Gantt del anexo D en LaTeX](./tesis/cartagantt.tex): Comparación mensual de la línea base propuesta y la ejecución reconstruida, con hitos y desviaciones documentados.
+* [Estimación de casos de uso del anexo D en LaTeX](./tesis/estimacionCU.tex): Conteo de los 14 casos del capítulo 5, ponderación de actores y factores, y cálculo de puntos ajustados.
+* [Resumen de esfuerzo del anexo D en LaTeX](./tesis/resumenesfuerzo.tex): Comparación de las horas-persona planificadas y reales, con el desglose consolidado de desarrollo y elaboración de la memoria.
+* [Anexo E en LaTeX](./tesis/anexo_e_casos_de_uso_restantes.tex): Fichas ampliadas de los siete casos de uso resumidos en el capítulo 5.
+* [Anexo F en LaTeX](./tesis/anexo_f_diccionario_datos.tex): Diccionario del esquema relacional e inventario de tablas auxiliares.
+* [Revisión técnica del capítulo 1](./tesis/revision_tecnica_capitulo_01.md): Contraste de la introducción de la tesis con el checkout, con hallazgos y redacciones propuestas.
+* [Revisión técnica del capítulo 2](./tesis/revision_tecnica_capitulo_02.md): Contraste de objetivos del software, metodología y tecnologías con la implementación y su evidencia.
+* [Bitácora de evolución de decisiones](./tesis/bitacora_evolucion_decisiones.md): Registro acumulativo de la propuesta original, las decisiones adoptadas y sus motivos y evidencias para la defensa.
 * [`VIDA_01_CINF_FINAL_PT_2026_1_CARTES.md`](./tesis/VIDA_01_CINF_FINAL_PT_2026_1_CARTES.md) / [`.pdf`](./tesis/VIDA_01_CINF_FINAL_PT_2026_1_CARTES.pdf): Memoria formal de proyecto de título.
 * [`analisis_objetivos_fama.md`](./tesis/analisis_objetivos_fama.md): Matriz de objetivos/RF/RNF con actualización acotada del 15 de octubre de 2026; distingue correcciones comprobadas, antecedentes históricos y objetivos operativos aún no acreditados.
 * [`capitulo_08_implantacion/capitulo_08.tex`](./tesis/capitulo_08_implantacion/capitulo_08.tex): Borrador LaTeX de implantación y puesta en marcha, con plan de capacitación propuesto y alcance operacional documentado al 4 de noviembre de 2026. Incluye [vista previa independiente](./tesis/capitulo_08_implantacion/main.tex) y [notas para Overleaf y fuentes](./tesis/capitulo_08_implantacion/notas_integracion.md).
@@ -189,6 +207,8 @@ Informes técnicos de evolución de los modelos de Machine Learning (desde la Po
 * [`model-11-real-evaluation.json`](./receipts/model-11-real-evaluation.json): Informe inmutable de reevaluación real del modelo #11 (val/test); no certifica calidad ni autoriza activación.
 
 ### Evidencia de instalación local
+* [`cierre_verificacion_docker_20261109.json`](./receipts/cierre_verificacion_docker_20261109.json) registra los cambios de arranque y dependencias, la verificación HTTP del perfil temporal y las sondas de escritura en GCP de pruebas.
+* [`verificacion_docker_cloud_y_dependencias_20261109.json`](./receipts/verificacion_docker_cloud_y_dependencias_20261109.json) registra la construcción del backend, el ensayo Docker con servicios oficiales, la prueba de GPU y los dos hallazgos reproducidos.
 * [`instalacion_etapa1_postgresql_20261021.json`](./receipts/instalacion_etapa1_postgresql_20261021.json): Etapa 1 con PostgreSQL 16.15 efímero; migraciones, permisos, arranque y acceso web aislados, 34 pruebas finales y 149 de regresión; sin servicios GCP ni artefactos reales.
 * [`instalacion_etapa4_roles_20261022.json`](./receipts/instalacion_etapa4_roles_20261022.json): Etapa 4; cuatro pruebas locales del script SQL, consultas GCP de lectura, usuarios remotos creados por el operador y login SQL de ambos desde el PC confirmado mediante captura del terminal.
 * [`instalacion_etapa5_conexiones_20261022.json`](./receipts/instalacion_etapa5_conexiones_20261022.json): Etapa 5; 50 pruebas previas y diagnóstico nativo/Linux contra Cloud SQL y GCS reales con la configuración privada de aplicación. Evidencia previa a la migración de etapa 6 y limpieza de recursos Docker temporales.

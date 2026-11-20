@@ -9,12 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def configuration(dev=False):
-    command = ["docker", "compose", "--env-file", "/dev/null", "-f", "docker-compose.yml"]
+    command = ["docker", "compose", "--env-file", os.devnull, "-f", "docker-compose.yml"]
     if dev:
         command += ["-f", "docker-compose.dev.yml"]
-    environment = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"],
-                   "HOST_UID": "10001", "HOST_GID": "10001",
-                   "FAMA_DEV_IMPORT_ROOT": str(ROOT / "backend/data-dev/dataset-imports")}
+    environment = {key: value for key, value in os.environ.items()
+                   if key.upper() in {"PATH", "HOME", "SYSTEMROOT", "USERPROFILE", "PROGRAMFILES", "PROGRAMDATA"}}
+    environment.update(HOST_UID="10001", HOST_GID="10001",
+                       FAMA_DEV_IMPORT_ROOT=str(ROOT / "backend/data-dev/dataset-imports"))
     result = subprocess.run(command + ["config", "--format", "json"], cwd=ROOT,
                             env=environment, capture_output=True, text=True, check=True)
     return json.loads(result.stdout)
@@ -45,11 +46,13 @@ class LocalComposeTests(unittest.TestCase):
         self.assertEqual(services["frontend"]["environment"]["API_URL"], "http://backend:8000")
         self.assertEqual(services["frontend"]["environment"]["NEXT_PUBLIC_API_URL"], "")
 
-    def test_normal_stays_authenticated_and_keeps_its_ports(self):
+    def test_normal_stays_authenticated_and_keeps_database_internal(self):
         services = configuration()["services"]
         self.assertNotIn("FAMA_IMPORT_DEV_MODE", services["backend"]["environment"])
         self.assertNotIn("FAMA_ENV", services["backend"]["environment"])
-        for service, port in (("frontend", 3000), ("backend", 8000), ("db", 5432)):
+        self.assertFalse(services["db"].get("ports"))
+        self.assertEqual(set(services["db"]["networks"]), {"fama-network"})
+        for service, port in (("frontend", 3000), ("backend", 8000)):
             self.assertEqual(services[service]["ports"][0]["target"], port)
             self.assertEqual(set(services[service]["networks"]), {"fama-network"})
 

@@ -2,6 +2,18 @@
 kanban-plugin: basic
 ---
 
+## Comprobación de Docker local — 9 de noviembre
+
+- [x] Verificar con contenedores reales la contraseña de PostgreSQL, la ausencia de un puerto SQL publicado, la transición 503 a 200 y el acceso web en un laboratorio CPU. [Recibo](receipts/comprobacion_docker_local_20261109.json).
+- [x] Reproducir las URLs fijas con puertos alternativos y contrastar las tres alertas de npm de producción con el lockfile. La actualización candidata se resolvió en una copia temporal y devolvió cero alertas en esa auditoría.
+- [x] Construir la imagen completa del backend con su Dockerfile y comprobar en CPU las dependencias, la importación de la API y una operación de Torch. [Recibo de verificación](receipts/verificacion_docker_cloud_y_dependencias_20261109.json).
+- [x] Comprobar proxy Cloud SQL, esquema, permisos SQL y lectura GCS desde Compose con la imagen completa en CPU. La vista previa de adopción confirma que el perfil Docker puede usar la cuenta administradora existente.
+- [x] Corregir las URLs de ambos lanzadores y comprobar los puertos reales `13002` y `18082`. Actualizar Next.js, sharp y source-map-js. Auditoría de producción sin alertas, compilación Docker, ESLint y 479 pruebas de frontend aprobadas. [Recibo de seguimiento](receipts/cierre_verificacion_docker_20261109.json).
+- [x] Completar el asistente Docker y comprobar login, sesión y logout con PostgreSQL temporal. Verificar por separado escritura SQL revertida y carga, lectura y borrado de un objeto sintético en Cloud SQL y GCS de pruebas.
+- [ ] Validar ejecución con una GPU NVIDIA en el equipo de Kevin. La prueba CUDA quedó fuera de este seguimiento.
+- [ ] Revisar las 14 alertas que quedan en la auditoría completa de dependencias de desarrollo del frontend.
+- [ ] Completar el perfil Docker para una puesta en servicio institucional.
+
 ## Entrega a Kevin — 4 de noviembre
 
 - [x] Confirmar correo y Linux; crear cuenta administradora activa ID 2 y verificar login/sesión/Administración, cerrando solo las sesiones de prueba.

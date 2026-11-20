@@ -315,6 +315,8 @@ Desde el 21 de octubre, el arranque no crea tablas. El operador aplica revisione
 
 Los archivos del repositorio son la fuente operativa: [Dockerfile backend](../../backend/Dockerfile) y [Compose](../../docker-compose.yml). Los bloques de las secciones 6.1–6.4 son ejemplos históricos de infraestructura, **no una copia de la configuración vigente**; no los use para reemplazar los archivos actuales ni para omitir la identidad no-root.
 
+PostgreSQL local escucha dentro de la red de Compose en `db:5432`. Configure `POSTGRES_PASSWORD` en el `.env` local antes de arrancar. En una instalación nueva puede generar una contraseña compatible con la URL de conexión mediante `openssl rand -hex 32`. Si ya existe un volumen, use la contraseña vigente del rol de PostgreSQL. Cambiar la variable por sí sola no rota la contraseña guardada en ese volumen. El contenedor local rechaza el arranque con la variable vacía. La variante Cloud SQL usa su propio perfil de conexión.
+
 ### Identidad del backend y permisos del host
 
 Ejecute el backend como su usuario habitual, **sin root ni `sudo`**. El launcher obtiene `HOST_UID` con `id -u` y `HOST_GID` con `id -g`, valida UID decimal positivo y GID decimal no negativo y los exporta antes de cualquier llamada a Docker. Ignora overrides heredados, incluso vacíos: no admite elegir otra identidad. Mantiene los argumentos y la espera de disponibilidad existentes.
@@ -579,9 +581,8 @@ Cree un archivo `.env` en la raíz del proyecto junto al `docker-compose.yml`:
 
 # 1. Base de Datos Relacional PostgreSQL
 POSTGRES_USER=fama_admin
-POSTGRES_PASSWORD=ClaveInstitucionalRobusta2026!
+POSTGRES_PASSWORD=
 POSTGRES_DB=fama_db
-POSTGRES_PORT=5432
 
 # 2. Google Cloud Storage Data Lake
 GCS_BUCKET_NAME=fama-bioacustica-storage-ubb
@@ -663,32 +664,17 @@ Use el [script del repositorio](../../iniciar_fama.sh), sin copiar una versión 
 
 **Qué significa éxito:** todos los contenedores solicitados y las dependencias iniciadas en esta ejecución deben estar en ejecución; si tienen healthcheck, además deben estar `healthy`. Se espera mientras estén `starting` o en otro estado transitorio. Un contenedor `unhealthy`, `exited` o `dead`, o la ausencia de contenedores de un servicio solicitado, produce error y no muestra éxito. Los servicios ajenos que ya estaban activos o permanecen detenidos no bloquean un arranque parcial.
 
-**Sin healthcheck:** basta el estado `running`; no garantiza que los endpoints HTTP respondan. En el Compose vigente, backend y base de datos tienen healthcheck y requieren `healthy`; frontend solo requiere `running`. El launcher no añade comprobaciones HTTP ni cambia la topología.
+**Estado del arranque.** Para los contenedores sin healthcheck, el lanzador acepta el estado `running`. En modo normal, consulta `/ready` dentro de cada backend incluido en el arranque. Anuncia que F.A.M.A. está listo si todos los consultados devuelven HTTP 200. Si alguno devuelve 503, informa que la aplicación está pendiente y deja los contenedores disponibles para completar la instalación o resolver la conexión. Para un perfil con asistente, abra `/installation` en la URL de frontend mostrada por el lanzador. El modo `--dev` conserva su comprobación específica de importación.
 
-**Límite y errores:** la espera de disponibilidad posterior a `up` dura hasta 180 segundos por defecto; `--wait-timeout N` (o `--wait-timeout=N`) admite entre 1 y 86400 segundos. Este límite no acota la descarga, compilación ni la propia ejecución de `Compose up`. Si falla la comprobación previa, `up`, una inspección o la espera, el script termina con código distinto de cero e indica el motivo. No detiene ni elimina contenedores al fallar; revise `docker compose ps -a` y `docker compose logs` (o sus equivalentes v1) antes de reintentar.
+Las URLs del frontend y la API se consultan mediante `docker compose port`. Si el servicio solo está disponible en la red interna, el lanzador omite su URL de host.
+
+**Límite y errores.** Tras `up`, la espera de los contenedores dura hasta 180 segundos por defecto. `--wait-timeout N` (o `--wait-timeout=N`) admite entre 1 y 86400 segundos. La comprobación posterior de `/ready` tiene hasta 45 segundos por backend. La descarga, la compilación y la ejecución de `Compose up` tienen sus propios tiempos. Si falla el arranque, la inspección o la consulta de disponibilidad, el lanzador muestra el error y devuelve un código distinto de cero. Para diagnosticarlo, use `docker compose ps -a` y `docker compose logs`.
 
 Se conservan argumentos habituales de `up`, como `--force-recreate`, `--no-recreate`, `--remove-orphans`, `--scale SERVICIO=N`, `--pull POLÍTICA` y `--timeout N`, sin dividir valores que contengan espacios. `--timeout` sigue siendo una opción de Compose, no el límite de disponibilidad. `--build` y `--no-build` juntos se rechazan. Los modos incompatibles con esta espera, como `--no-start`, `--abort-on-container-exit` o `--exit-code-from`, y las opciones no soportadas se rechazan explícitamente; para otros modos use Compose directamente. Una opción que su versión de Compose no admita se informa como fallo de `up`.
 
 #### Script para Windows: `iniciar_fama.bat`
-```batch
-@echo off
-title Iniciando F.A.M.A. MLOps Platform
-echo ==========================================================
-echo     INICIANDO FRAMEWORK MLOPS HÍBRIDO F.A.M.A. (UBB)     
-echo ==========================================================
 
-docker compose up -d
-if %errorlevel% neq 0 (
-    echo [ERROR] No se pudo iniciar Docker Compose. Verifique que Docker Desktop este abierto.
-    pause
-    exit /b %errorlevel%
-)
-
-echo.
-echo [OK] Plataforma F.A.M.A. iniciada exitosamente.
-echo Abriendo navegador en http://localhost:3000...
-start http://localhost:3000
-```
+Ejecute [el lanzador de Windows](../../iniciar_fama.bat) desde la raíz del repositorio, después de preparar las variables de Compose. El script solicita la construcción y el arranque, muestra los puertos que publicó Compose y deja PostgreSQL en la red interna. Consulte `/ready` en el backend para comprobar la disponibilidad de la aplicación.
 
 ---
 

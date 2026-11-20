@@ -1,4 +1,5 @@
 @echo off
+setlocal
 REM ==============================================================================
 REM F.A.M.A. - Script de Arranque Rapido para Windows (cmd / PowerShell)
 REM ==============================================================================
@@ -49,9 +50,9 @@ echo.
 echo ===================================================================
 echo    ¡F.A.M.A. se ha iniciado exitosamente!
 echo ===================================================================
-echo   - Aplicacion Web (Frontend):    http://localhost:3000
-echo   - Documentacion API (FastAPI):  http://localhost:8000/docs
-echo   - Base de Datos (PostgreSQL):   localhost:5432 (fama_db)
+call :published_url frontend 3000 "Aplicacion Web (Frontend):"
+call :published_url backend 8000 "Documentacion API (FastAPI):" /docs
+echo   - Base de Datos (PostgreSQL):   red interna de Compose (db:5432)
 echo.
 echo Comandos utiles:
 echo   - Ver logs en vivo:             docker compose logs -f
@@ -59,3 +60,15 @@ echo   - Detener el sistema:           docker compose down
 echo ===================================================================
 echo.
 pause
+exit /b 0
+
+:published_url
+set "PUBLISHED_BINDING="
+for /f "delims=" %%B in ('docker compose port %~1 %~2 2^>nul') do if not defined PUBLISHED_BINDING set "PUBLISHED_BINDING=%%B"
+if not defined PUBLISHED_BINDING exit /b 0
+if "%PUBLISHED_BINDING:~-2%"==":0" exit /b 0
+if "%PUBLISHED_BINDING:~0,8%"=="0.0.0.0:" set "PUBLISHED_BINDING=localhost:%PUBLISHED_BINDING:~8%"
+if "%PUBLISHED_BINDING:~0,5%"=="[::]:" set "PUBLISHED_BINDING=localhost:%PUBLISHED_BINDING:~5%"
+if "%PUBLISHED_BINDING:~0,3%"==":::" set "PUBLISHED_BINDING=localhost:%PUBLISHED_BINDING:~3%"
+echo   - %~3 http://%PUBLISHED_BINDING%%~4
+exit /b 0

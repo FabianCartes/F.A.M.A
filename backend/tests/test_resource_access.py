@@ -379,24 +379,42 @@ def test_prediction_records_verified_dataset_and_actor_for_later_access(function
 
 
 def test_only_job_owner_or_administrator_can_observe_and_stop_training(functional, monkeypatch, tmp_path):
+    from hashlib import sha256
+    from app.models.dataset import Audio
+    from app.routes.partitions import router as partitions_router
     from app.services import training
     from training import paths
-    from tests.test_training_flow import partitions
+    from tests.test_ingestion_upload_integrity import synthetic_wav
     client, sessions = functional
+    client.app.include_router(partitions_router)
     monkeypatch.setattr(training, "SessionLocal", sessions)
     monkeypatch.setattr(paths, "get_raw_data_dir", lambda name=None: tmp_path / "raw" / (name or ""))
     monkeypatch.setattr(paths, "get_processed_data_dir", lambda name=None: tmp_path / "processed" / (name or ""))
-    monkeypatch.setattr(paths, "get_prepared_data_dir", lambda name: tmp_path / "prepared" / name)
-    partitions(tmp_path, "AvesChilenas")
+    raw = tmp_path / "raw" / "AvesChilenas" / "fixture"
+    raw.mkdir(parents=True)
     with sessions() as db:
+        for number in range(3):
+            name = f"recording-{number}.wav"
+            payload = synthetic_wav(frames=800)[:-2] + number.to_bytes(2, "little")
+            (raw / name).write_bytes(payload)
+            db.add(Audio(id_conjunto_datos=10, nombre_archivo=name, clase="Fixture",
+                         ruta_gcp=f"datasets/AvesChilenas/fixture/{name}",
+                         hash_archivo=sha256(payload).hexdigest()))
         db.add(Usuario(id=3, email="peer@example.test", password_hash=db.get(Usuario, 2).password_hash,
                        nombre_completo="Peer", rol="investigador", activo=True))
         db.commit()
     assign(client)
+    base = "/api/training/datasets/AvesChilenas/partitions"
+    headers = {"Origin": ORIGIN}
+    preview = client.post(base + "/preview", headers=headers, json={})
+    assert preview.status_code == 200, preview.text
+    version = preview.json()["version"]
+    publication = client.post(base, headers=headers, json={"preview_version": version, "acknowledge_warnings": True})
+    assert publication.status_code == 200, publication.text
     with patch("app.services.training.threading.Thread"):
         response = client.post("/api/training/start", headers={"Origin": ORIGIN},
-                               json={"dataset_name": "AvesChilenas", "epochs": 1})
-    assert response.status_code == 200
+                               json={"dataset_name": "AvesChilenas", "partition_version": version, "epochs": 1})
+    assert response.status_code == 200, response.text
     job_id = client.get("/api/training/progress").json()["job_id"]
     assert job_id
     assert login(client, "administrador").status_code == 200

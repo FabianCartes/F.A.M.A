@@ -112,7 +112,7 @@ if ! "${COMPOSE_CMD[@]}" up -d "${UP_ARGS[@]}"; then
     fail 'Falló Docker Compose up; revise el diagnóstico anterior. No se confirmó disponibilidad.'
 fi
 
-echo -e "\n${YELLOW}[2/3] Esperando disponibilidad de los servicios...${NC}"
+echo -e "\n${YELLOW}[2/3] Esperando el arranque de los contenedores...${NC}"
 contains_id() {
     local candidate
     for candidate in $1; do [[ $candidate != "$2" ]] || return 0; done
@@ -151,6 +151,25 @@ while :; do
 done
 "${COMPOSE_CMD[@]}" ps "${SERVICES[@]}" || fail 'No se pudo mostrar el estado final.'
 
+# Compose knows the actual host bindings, including ports assigned at startup.
+published_url() {
+    local binding host port
+    binding=$("${COMPOSE_CMD[@]}" port "$1" "$2" 2>/dev/null) || return 0
+    binding=${binding%%$'\n'*}
+    binding=${binding%$'\r'}
+    port=${binding##*:}
+    host=${binding%:*}
+    [[ $port =~ ^[1-9][0-9]*$ && -n $host ]] || return 0
+    case "$host" in
+        '0.0.0.0'|'[::]'|'::') host=localhost ;;
+        \[*\]) ;;
+        *:*) host="[$host]" ;;
+    esac
+    printf 'http://%s:%s' "$host" "$port"
+}
+web_url=$(published_url frontend 3000)
+
+echo -e "\n${YELLOW}[3/3] Comprobando el estado de la aplicación...${NC}"
 if $DEV_MODE; then
     # Existing service startup remains unchanged; readiness is not a migration.
     dev_backend=$("${COMPOSE_CMD[@]}" ps -q --filter status=running backend) || fail 'No se pudo consultar backend.'
@@ -158,16 +177,47 @@ if $DEV_MODE; then
         "${COMPOSE_CMD[@]}" exec -T backend python -B -m scripts.check_dev_import_database \
             || fail 'El esquema de importación no está preparado. Conserve los datos y autorice las migraciones pendientes por separado; no se inició el worker.'
     fi
+else
+    backend_ids=$("${COMPOSE_CMD[@]}" ps -a -q backend) || fail 'No se pudo consultar backend.'
+    checked_backend=false
+    pending_backend=false
+    for backend_id in $backend_ids; do
+        contains_id "$ids" "$backend_id" || continue
+        checked_backend=true
+        status=$(docker exec "$backend_id" curl --silent --show-error --max-time 45 \
+            --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8000/ready) \
+            || fail "No se pudo comprobar /ready en $backend_id. Revise los logs de backend."
+        case "$status" in
+            200) ;;
+            503) pending_backend=true ;;
+            *) fail "/ready devolvió HTTP $status en $backend_id. Revise los logs de backend." ;;
+        esac
+    done
+    if $pending_backend; then
+        echo -e "${YELLOW}F.A.M.A. aún no está listo (HTTP 503).${NC}"
+        if [[ -n $web_url ]]; then
+            echo "Si estás configurando un perfil con asistente, abre $web_url/installation."
+        else
+            echo 'Para abrir el asistente, comprueba el acceso al frontend. El frontend no tiene un puerto publicado.'
+        fi
+        echo 'Consulta /ready y los logs de backend para identificar la comprobación pendiente.'
+    elif $checked_backend; then
+        echo -e "${GREEN}F.A.M.A. listo para operar.${NC}"
+    fi
 fi
 
-echo -e "\n${GREEN}Servicios iniciados correctamente.${NC}"
+echo -e "\n${GREEN}Contenedores iniciados.${NC}"
+if [[ -n $web_url ]]; then
+    echo -e "  • Aplicación Web (Frontend):      ${BLUE}${web_url}${NC}"
+fi
 if $DEV_MODE; then
-    echo -e "  • Aplicación Web (Frontend):      ${BLUE}http://127.0.0.1:3000${NC}"
     echo "  • Backend y PostgreSQL: solo red interna de desarrollo."
 else
-echo -e "  • Aplicación Web (Frontend):      ${BLUE}http://localhost:3000${NC}"
-echo -e "  • Documentación API (FastAPI):    ${BLUE}http://localhost:8000/docs${NC}"
-echo -e "  • Base de Datos (PostgreSQL):     ${BLUE}localhost:5432 (fama_db)${NC}"
+    api_url=$(published_url backend 8000)
+    if [[ -n $api_url ]]; then
+        echo -e "  • Documentación API (FastAPI):    ${BLUE}${api_url}/docs${NC}"
+    fi
+    echo "  • Base de Datos (PostgreSQL):     red interna de Compose (db:5432)"
 fi
 echo -e "\n${YELLOW}Comandos:${NC}"
 if $DEV_MODE; then
