@@ -14,6 +14,7 @@ docs/
 ├── manuales/        # Uso, instalación, despliegue y operación
 ├── modelos/         # Informes de modelos, experimentos y ensambles
 ├── limites/         # Límites matemáticos y físicos, problemas conocidos
+├── estudio/         # Guía de estudio del proyecto por módulos, con autoevaluación
 ├── adr/             # Decisiones arquitectónicas numeradas
 ├── receipts/        # Evidencia reproducible en JSON
 ├── images/          # Diagramas, capturas y matrices de confusión
@@ -142,6 +143,15 @@ Límites matemáticos o físicos, restricciones y problemas conocidos.
 - [`04_limitacion_subida_directorios_completos_data_lake.md`](limites/04_limitacion_subida_directorios_completos_data_lake.md): Problema Conocido 04: Limitación en Subida Web de Directorios Jerárquicos y Datasets Completos a GCS
 - [`05_restriccion_formato_audio_y_captura_microfono.md`](limites/05_restriccion_formato_audio_y_captura_microfono.md): Problema Conocido 05: Restricción Estricta de Formato PCM .WAV y Pipeline de Captura por Micrófono Web
 - [`06_ruta_checkpoint_gcs_y_entrenamiento_sin_particion.md`](limites/06_ruta_checkpoint_gcs_y_entrenamiento_sin_particion.md): Problema Conocido 06: Ruta registrada del checkpoint en GCS y entrenamiento sin partición por API
+
+### [`estudio/`](estudio/README.md) — Guía de estudio
+
+Material de estudio por módulos basado en el código de la rama `mvp`: conceptos, herramientas, ejemplos con el código del repositorio y preguntas de autoevaluación con respuestas.
+
+- [`README.md`](estudio/README.md): índice de módulos y criterio de fuentes.
+- [`modulo_01_proposito_y_arquitectura.md`](estudio/modulo_01_proposito_y_arquitectura.md): propósito, vocabulario base, arquitectura híbrida, recorrido de una predicción y ciclo de retroalimentación.
+- [`modulo_02_audio_digital.md`](estudio/modulo_02_audio_digital.md): muestreo, ventanas, RMS y VAD, STFT, escala Mel, normalización, filtros de silencio y ruido, HPSS.
+- [`modulo_03_redes_y_entrenamiento.md`](estudio/modulo_03_redes_y_entrenamiento.md): redes convolucionales, funciones de pérdida, optimización, aumento de datos, early stopping, transfer learning, arquitecturas, tríadas y proceso de entrenamiento.
 
 ### [`adr/`](adr/) — Decisiones arquitectónicas
 

@@ -1,0 +1,63 @@
+1
+00:00:00,300 --> 00:00:05,600
+El Dashboard resume el estado del sistema:
+modelos, métricas y uso de la GPU.
+
+2
+00:00:06,000 --> 00:00:15,600
+El administrador importa un ZIP con una carpeta por clase.
+El servidor valida los audios y los publica en Google Cloud Storage.
+
+3
+00:00:15,800 --> 00:00:18,800
+El inventario compara la copia local con la nube.
+
+4
+00:00:19,000 --> 00:00:23,800
+Un investigador sin acceso solicita
+el dataset desde el catálogo.
+
+5
+00:00:24,000 --> 00:00:34,800
+El administrador revisa las solicitudes pendientes y aprueba el acceso.
+Cada permiso queda registrado en la auditoría.
+
+6
+00:00:35,000 --> 00:00:42,800
+Al volver a entrar, el investigador ya ve
+el nuevo dataset asignado.
+
+7
+00:00:43,000 --> 00:00:53,800
+En Entrenamiento se elige el dataset. La revisión advierte audios cortos
+y duraciones dispares. Se crea una partición 60/20/20 con semilla fija.
+
+8
+00:00:54,000 --> 00:00:58,800
+Se elige EfficientNet-B0, se ajustan los hiperparámetros
+y se entrena en la GPU local.
+
+9
+00:00:59,000 --> 00:01:03,800
+Las curvas muestran la convergencia.
+El modelo se registra y se respalda en la nube.
+
+10
+00:01:04,000 --> 00:01:09,800
+En Predicción, cada modelo muestra su evaluación final por grabación:
+validación, prueba y matriz de confusión.
+
+11
+00:01:10,000 --> 00:01:20,600
+Se carga un audio nuevo, se visualiza su onda y se ejecuta la inferencia.
+El usuario confirma si la clase es correcta y guarda la retroalimentación.
+
+12
+00:01:20,800 --> 00:01:25,800
+La corrección llega a la cola de revisión
+y se incorpora al dataset.
+
+13
+00:01:26,000 --> 00:01:32,000
+Entrenamiento detecta el audio nuevo para una próxima versión:
+así se cierra el ciclo MLOps.
